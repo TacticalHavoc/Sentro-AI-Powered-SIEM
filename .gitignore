@@ -1,0 +1,19 @@
+# Virtual Environment
+venv/
+.venv/
+env/
+ENV/
+
+# Secrets
+.env
+
+# Databases & Cache
+data/soc_records.db
+data/audit/audit_trail.json
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local configuration
+agent/config.json

@@ -1,0 +1,21 @@
+name: startcycle
+description: Automated loop to securely develop and validate AISIEM components.
+pipeline:
+  - step: 1
+    persona: pm
+    action: "Review rubric milestones in docs/ROADMAP.md and define tasks for this cycle."
+  - step: 2
+    persona: agent_eng
+    action: "Develop or refine ADK multi-agent pipelines and Pydantic validation structures."
+  - step: 3
+    persona: mcp_eng
+    action: "Implement or adjust MCP server schemas, tool bindings, and backend stubs."
+  - step: 4
+    persona: security_rev
+    action: "Perform a security audit: check for prompt injection risks, check human gates, and ensure secret separation."
+  - step: 5
+    persona: qa_eng
+    action: "Execute functional test suites and verify append-only integrity of audit trails."
+  - step: 6
+    persona: devops
+    action: "Update CLI definitions, verify requirements changes, and validate container definitions."
