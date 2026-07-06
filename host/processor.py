@@ -7,7 +7,9 @@ from multiprocessing import Queue
 from agents.pipeline import SOCPipeline, SecurityContext, UntrustedLogPayload
 from security.audit_trail import log_to_audit_trail
 
-DB_PATH = "/home/tacticalhavoc/agy2-projects/CapstoneProj/data/soc_records.db"
+# Dynamically resolve workspace root to support local as well as containerized deployments
+WORKSPACE_ROOT = os.getenv("AISIEM_WORKSPACE_ROOT", "/home/tacticalhavoc/agy2-projects/CapstoneProj")
+DB_PATH = os.path.join(WORKSPACE_ROOT, "data/soc_records.db")
 
 def init_db():
     """Initializes SQLite database schema for local standalone runs."""
@@ -41,8 +43,46 @@ def init_db():
         )
     """)
     
+    # Certified safe whitelist table
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS certified_safe (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            source_ip TEXT,
+            log_pattern TEXT,
+            timestamp TEXT
+        )
+    """)
+    
     conn.commit()
     conn.close()
+
+def certify_as_safe(source_ip: str, log_pattern: str):
+    """Inserts a source IP or log pattern into the certified safe whitelist."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    import datetime
+    timestamp = datetime.datetime.utcnow().isoformat() + "Z"
+    cursor.execute(
+        "INSERT INTO certified_safe (source_ip, log_pattern, timestamp) VALUES (?, ?, ?)",
+        (source_ip, log_pattern, timestamp)
+    )
+    conn.commit()
+    conn.close()
+
+def check_certified_safe(source_ip: str, log_content: str) -> bool:
+    """Checks if a log content or source IP has been whitelisted as safe."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT source_ip, log_pattern FROM certified_safe")
+    rows = cursor.fetchall()
+    conn.close()
+    
+    for ip, pattern in rows:
+        if ip and ip == source_ip:
+            return True
+        if pattern and pattern in log_content:
+            return True
+    return False
 
 def register_or_update_device(device_id: str, hostname: str, ip_address: str, status: str = "HEALTHY"):
     """Registers a new device or updates its heartbeat status."""
@@ -107,7 +147,7 @@ def get_recent_logs(limit: int = 50) -> list:
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT l.id, d.hostname, l.timestamp, l.log_content, l.severity, l.is_threat, l.mitre_tags, l.remediation, l.status
+        SELECT l.id, d.hostname, l.timestamp, l.log_content, l.severity, l.is_threat, l.mitre_tags, l.remediation, l.status, l.device_id
         FROM logs l
         LEFT JOIN devices d ON l.device_id = d.id
         ORDER BY l.id DESC LIMIT ?
@@ -126,7 +166,8 @@ def get_recent_logs(limit: int = 50) -> list:
             "is_threat": bool(row[5]),
             "mitre_tags": [tag.strip() for tag in row[6].split(",") if tag.strip()],
             "remediation": row[7],
-            "status": row[8]
+            "status": row[8],
+            "device_id": row[9] or "Unknown"
         })
     return logs
 
@@ -148,6 +189,13 @@ def process_single_log(device_id: str, device_ip: str, log_content: str) -> Secu
     
     # Run full pipeline
     final_state = pipeline.run_all().context
+    
+    # Check if certified safe and override threat status
+    if check_certified_safe(device_ip, log_content):
+        final_state.is_real_threat = False
+        final_state.severity_score = 0
+        final_state.remediation_plan = "None (Log/Source IP certified safe by operator)"
+        final_state.mitre_enrichment = []
     
     # Save to local SQLite database
     save_log_analysis(device_id, log_content, final_state)
@@ -188,3 +236,48 @@ def start_worker():
         except Exception as e:
             print(f"[Worker Error]: {str(e)}")
             time.sleep(1)
+
+def get_system_ip() -> str:
+    """Resolves the primary local IP address of this machine."""
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return "127.0.0.1"
+
+def get_local_subnet() -> str:
+    """Resolves the local IP address subnet of the host machine."""
+    import socket
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        parts = ip.split(".")
+        return f"{parts[0]}.{parts[1]}.{parts[2]}.0/24"
+    except Exception:
+        return "192.168.1.0/24"
+
+def delete_device(device_id: str) -> bool:
+    """Deletes a device from the database and returns True if found and deleted."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT id FROM devices WHERE id = ?", (device_id,))
+    row = cursor.fetchone()
+    if not row:
+        conn.close()
+        return False
+    cursor.execute("DELETE FROM devices WHERE id = ?", (device_id,))
+    cursor.execute("DELETE FROM logs WHERE device_id = ?", (device_id,))
+    conn.commit()
+    conn.close()
+    return True
+
+

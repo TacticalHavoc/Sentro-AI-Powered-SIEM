@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  receiver:
+    build:
+      context: .
+      dockerfile: Dockerfile.receiver
+    image: aisiem-receiver:latest
+    container_name: aisiem-receiver
+    ports:
+      - "8765:8765"
+    volumes:
+      - shared-data:/app/data
+    environment:
+      - AISIEM_WORKSPACE_ROOT=/app
+      - AISIEM_HOST_PORT=8765
+    env_file:
+      - .env
+    restart: always
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    image: aisiem-dashboard:latest
+    container_name: aisiem-dashboard
+    ports:
+      - "8501:8501"
+    volumes:
+      - shared-data:/app/data
+    environment:
+      - AISIEM_WORKSPACE_ROOT=/app
+    env_file:
+      - .env
+    depends_on:
+      - receiver
+    restart: always
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.mcp
+    image: aisiem-mcp:latest
+    container_name: aisiem-mcp
+    ports:
+      - "8000:8000"
+    volumes:
+      - shared-data:/app/data
+    environment:
+      - AISIEM_WORKSPACE_ROOT=/app
+      - AISIEM_MCP_HOST=0.0.0.0
+      - AISIEM_MCP_PORT=8000
+    env_file:
+      - .env
+    depends_on:
+      - receiver
+    restart: always
+
+volumes:
+  shared-data:
+    driver: local

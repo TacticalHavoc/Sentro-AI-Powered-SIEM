@@ -45,5 +45,10 @@ fi
 
 echo "[+] Installation successful!"
 echo "To run the Device Agent, execute:"
-echo "  python3 $SCRIPT_DIR/sender.py"
+if [ -f "$PROJECT_ROOT/venv/bin/python3" ]; then
+    echo "  $PROJECT_ROOT/venv/bin/python3 \$SCRIPT_DIR/sender.py"
+else
+    echo "  python3 \$SCRIPT_DIR/sender.py"
+fi
 echo "========================================="
+

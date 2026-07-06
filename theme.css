@@ -1,0 +1,555 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Outfit:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+
+/* 1. GLOBAL RESETS */
+* { 
+  border-radius: 0 !important; 
+  box-shadow: none !important; 
+  text-shadow: none !important; 
+}
+
+/* 2. THE GLASS SURFACE CLASS */
+/* The ONLY place allowed to use box-shadow or backdrop-filter */
+.glass-surface {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 8px 24px var(--glass-shadow) !important;
+}
+
+/* 3. BASE CANVAS & STRUCTURAL ELEMENTS */
+[data-testid="stAppViewContainer"], .main {
+  background-color: var(--bg-app);
+  color: var(--color-text);
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Glass Sidebar over solid base color */
+[data-testid="stSidebar"] {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  border-right: var(--border-thin) !important;
+  box-shadow: 0 8px 24px var(--glass-shadow) !important;
+}
+
+/* Sidebar inner content text */
+[data-testid="stSidebar"] * {
+  color: var(--color-text);
+}
+
+h1, h2, h3, h4, h5, h6,
+.stMarkdown h1, .stMarkdown h2, .stMarkdown h3,
+.stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
+  font-family: 'Archivo Black', 'Outfit', sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--color-text) !important;
+  letter-spacing: 0.02em;
+}
+
+/* All standard text elements forced to theme color */
+p, span, label, li, small, caption,
+div[data-testid="stMarkdownContainer"] p,
+div[data-testid="stWidgetLabel"] p,
+div[data-testid="stWidgetLabel"] label,
+div[data-testid="stWidgetLabel"] span {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  color: var(--color-text) !important;
+}
+
+div {
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Markdown inline code text */
+.stMarkdown code {
+  background-color: var(--bg-sidebar) !important;
+  color: var(--accent) !important;
+  font-family: 'Space Mono', monospace !important;
+  padding: 2px 6px;
+}
+
+/* Monospace Security Logs & Hash Ledgers stay on solid --bg-card for maximum legibility */
+code, pre, .stCode, [data-testid="stCodeBlock"] {
+  font-family: 'Space Mono', monospace !important;
+  background-color: var(--bg-sidebar) !important;
+  color: var(--color-text) !important;
+  border: var(--border-thin) !important;
+}
+
+/* st.status widget */
+[data-testid="stStatusWidget"],
+[data-testid="stStatusWidget"] *,
+div[data-testid="stExpanderDetails"],
+div[data-testid="stExpanderDetails"] * {
+  background-color: var(--bg-card) !important;
+  color: var(--color-text) !important;
+}
+
+/* 4. CARDS / CONTAINERS (Flat Brutalist, No Glass) */
+[data-testid="stContainer"][style*="border"], .stExpander, div[data-testid="stVerticalBlockBorderWrapper"] {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  padding: 1rem;
+}
+
+/* Expander header text */
+.stExpander summary,
+.stExpander summary p,
+.stExpander summary span {
+  color: var(--color-text) !important;
+  font-weight: 700;
+}
+
+/* 5. SELECTBOX — COLLAPSED (Flat Brutalist), EXPANDED (Glass Popover) */
+/* Collapsed control — outer shell only */
+div[data-baseweb="select"] > div {
+  background-color: var(--bg-card) !important;
+  border: var(--border-thin) !important;
+  color: var(--color-text) !important;
+}
+
+/* Kill any border BaseWeb applies to inner children of that shell */
+div[data-baseweb="select"] > div * {
+  border: none !important;
+  background-color: transparent !important;
+}
+
+/* Selected value text + caret icon color */
+div[data-baseweb="select"] > div span, div[data-baseweb="select"] svg {
+  color: var(--color-text) !important;
+  fill: var(--color-text) !important;
+}
+
+/* Expanded portal list — frosted glass on popover container */
+div[data-baseweb="popover"] ul[role="listbox"] {
+  background: var(--glass-bg) !important;
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: 0 8px 24px var(--glass-shadow) !important;
+}
+
+/* Individual dropdown list options remain flat */
+div[data-baseweb="popover"] li[role="option"] {
+  background-color: transparent !important;
+  color: var(--color-text) !important;
+}
+
+/* Solid hover fill in var(--accent) */
+div[data-baseweb="popover"] li[role="option"]:hover,
+div[data-baseweb="popover"] li[aria-selected="true"] {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+}
+
+/* 6. TEXT INPUTS & AREAS (Flat Brutalist) */
+.stTextInput > div > div > input,
+.stTextArea > div > div > textarea,
+.stNumberInput > div > div > input {
+  background-color: var(--bg-card) !important;
+  color: var(--color-text) !important;
+  border: var(--border-thin) !important;
+  font-family: 'Outfit', sans-serif;
+}
+
+.stTextInput > div > div > input::placeholder,
+.stTextArea > div > div > textarea::placeholder {
+  color: var(--color-muted) !important;
+  opacity: 1;
+}
+
+.stTextInput > div > div, .stTextArea > div > div {
+  border: none !important;
+}
+
+/* File uploader styling */
+[data-testid="stFileUploader"] label,
+[data-testid="stFileUploader"] p,
+[data-testid="stFileUploader"] span {
+  color: var(--color-text) !important;
+}
+[data-testid="stFileUploader"] section {
+  background-color: var(--bg-card) !important;
+  border: var(--border-thin) !important;
+}
+[data-testid="stFileUploader"] button {
+  background-color: var(--bg-app) !important;
+  color: var(--color-text) !important;
+  border: var(--border-thin) !important;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  transition: all 0.2s ease;
+}
+[data-testid="stFileUploader"] button:hover {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--accent) !important;
+}
+
+/* 7. BUTTONS (Flat Brutalist) */
+.stButton > button {
+  background-color: var(--bg-card) !important;
+  color: var(--color-text) !important;
+  border: var(--border-thin) !important;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+}
+
+.stButton > button:hover {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--accent) !important;
+}
+
+.stButton > button[kind="primary"] {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+  border: 1px solid var(--accent) !important;
+}
+
+/* 8. TABS */
+.stTabs [data-baseweb="tab-list"] {
+  background-color: transparent;
+  gap: 1.5rem;
+  border-bottom: var(--border-thin);
+}
+
+.stTabs [data-baseweb="tab"] {
+  color: var(--color-muted) !important;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  background-color: transparent;
+}
+
+.stTabs [aria-selected="true"] {
+  color: var(--color-text) !important;
+  border-bottom: 3px solid var(--accent) !important;
+}
+
+/* Tab content text */
+.stTabs [data-baseweb="tab-panel"] *:not(code):not(pre) {
+  color: var(--color-text);
+}
+
+/* 9. ALERTS — Flat brutalist, consistent text */
+[data-testid="stAlert"] {
+  background-color: var(--bg-card) !important;
+  border: var(--border-thin) !important;
+  color: var(--color-text) !important;
+}
+
+[data-testid="stAlert"] * {
+  color: var(--color-text) !important;
+}
+
+[data-testid="stAlert"] svg {
+  fill: var(--color-text) !important;
+}
+
+/* st.success, st.error, st.warning, st.info text color override */
+[data-testid="stNotification"],
+[data-testid="stNotification"] * {
+  color: var(--color-text) !important;
+}
+
+/* 10. INCIDENT FEED EVENT CARDS (Left-border Accent Highlights) */
+.alert-threat {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  border-left: 5px solid var(--status-threat) !important;
+  padding: 0.75rem 1rem;
+}
+
+.alert-benign {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  border-left: 5px solid var(--status-safe) !important;
+  padding: 0.75rem 1rem;
+}
+
+.alert-warning {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  border-left: 5px solid var(--status-warn) !important;
+  padding: 0.75rem 1rem;
+}
+
+/* 11. STATUS INDICATORS */
+.status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 0 !important;
+  background-color: var(--status-threat);
+  margin-right: 6px;
+}
+
+@keyframes pulse { 
+  0%, 100% { opacity: 1; } 
+  50% { opacity: 0.3; } 
+}
+
+/* Respect prefers-reduced-motion for accessibility */
+@media (prefers-reduced-motion: no-preference) {
+  .status-dot.live { 
+    animation: pulse 1.4s infinite steps(2); 
+  }
+}
+
+/* 12. TEXT MUTED CAPTIONS */
+.caption, [data-testid="stCaptionContainer"], small,
+[data-testid="stCaptionContainer"] p,
+[data-testid="stCaptionContainer"] span {
+  color: var(--color-muted) !important;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* 13. STREAMLIT NATIVE METRIC CARD OVERRIDES */
+[data-testid="stMetric"] { 
+  border: var(--border-thin) !important; 
+  background-color: var(--bg-card) !important; 
+  padding: 0.75rem !important; 
+}
+div[data-testid="stMetricLabel"] p,
+div[data-testid="stMetricLabel"] span,
+div[data-testid="stMetricLabel"] label {
+  color: var(--color-muted) !important;
+  font-size: 0.75rem !important;
+  text-transform: uppercase !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+}
+div[data-testid="stMetricValue"],
+div[data-testid="stMetricValue"] * {
+  font-family: 'Space Mono', monospace !important;
+  font-weight: 800 !important;
+  color: var(--color-text) !important;
+}
+/* Metric delta (positive/negative change indicator) */
+div[data-testid="stMetricDelta"],
+div[data-testid="stMetricDelta"] * {
+  font-family: 'Space Mono', monospace !important;
+  font-size: 0.75rem !important;
+  /* Keep native green/red delta colors — only ensure it's not invisible */
+}
+
+/* 14. SLIDER */
+[data-testid="stSlider"] label,
+[data-testid="stSlider"] p,
+[data-testid="stSlider"] span {
+  color: var(--color-text) !important;
+}
+[data-testid="stSlider"] [data-testid="stTickBarMin"],
+[data-testid="stSlider"] [data-testid="stTickBarMax"] {
+  color: var(--color-muted) !important;
+}
+
+/* 15. CHECKBOX & RADIO LABELS */
+[data-testid="stCheckbox"] label,
+[data-testid="stCheckbox"] span,
+[data-testid="stRadio"] label,
+[data-testid="stRadio"] span {
+  color: var(--color-text) !important;
+}
+
+/* 16. TOGGLE (Dark Mode switch) */
+[data-testid="stToggle"] label,
+[data-testid="stToggle"] p,
+[data-testid="stToggle"] span {
+  color: var(--color-text) !important;
+  font-family: 'Space Mono', monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+
+/* 17. HORIZONTAL DIVIDERS */
+hr {
+  border-color: var(--border-color) !important;
+}
+
+/* 18. SIDEBAR NAV CUSTOM CLASSES */
+.sidebar-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.sidebar-tab-active {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  background-color: var(--accent);
+  color: #ffffff !important;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-tab-inactive {
+  font-family: 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  color: var(--color-muted) !important;
+  border: var(--border-thin);
+  letter-spacing: 0.06em;
+}
+
+/* 19. HEADER / PAGE TITLE BLOCK */
+.soc-header {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  border-left: 4px solid var(--accent);
+  padding: 14px 20px;
+  margin-bottom: 16px;
+}
+
+/* 20. CYBER METRIC CARDS */
+.cyber-card {
+  background-color: var(--bg-card);
+  border: var(--border-thin);
+  padding: 12px 16px;
+}
+
+.metric-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-muted) !important;
+}
+
+.metric-value {
+  font-family: 'Space Mono', monospace;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: var(--color-text) !important;
+}
+
+/* 21. MITRE BADGE CHIPS */
+.mitre-badge {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border: 1px solid var(--accent);
+  color: var(--accent) !important;
+  background-color: transparent;
+  margin: 2px 4px 2px 0;
+  text-transform: uppercase;
+}
+
+/* 22. TIMELINE ITEMS */
+.timeline-item {
+  border-left: 2px solid var(--color-muted);
+  padding: 4px 10px;
+  margin-bottom: 6px;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--color-text) !important;
+}
+
+/* 23. INCIDENT VERDICT CARDS */
+.threat-card {
+  background-color: var(--bg-card);
+  border: 2px solid var(--status-threat);
+  border-left: 6px solid var(--status-threat);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  color: var(--color-text) !important;
+}
+
+.benign-card {
+  background-color: var(--bg-card);
+  border: 2px solid var(--status-safe);
+  border-left: 6px solid var(--status-safe);
+  padding: 14px 18px;
+  margin-bottom: 12px;
+  color: var(--color-text) !important;
+}
+
+.threat-card * , .benign-card * {
+  color: var(--color-text) !important;
+}
+
+/* 24. STATUS TEXT CLASSES */
+.status-threat { color: var(--status-threat) !important; }
+.status-benign { color: var(--status-safe) !important; }
+.status-warning { color: var(--status-warn) !important; }
+
+/* 25. PULSE DOT ANIMATION */
+.pulse-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background-color: var(--status-safe);
+  animation: pulse 1.4s infinite;
+}
+
+/* 26. BRUTALIST PAGE TITLE */
+.brutalist-title {
+  font-family: 'Archivo Black', 'Outfit', sans-serif !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  color: var(--color-text) !important;
+  letter-spacing: 0.02em;
+}
+
+
+/* 27. STREAMLIT TOP TOOLBAR — Dark mode override
+   The toolbar is rendered outside the main app container and uses
+   its own hardcoded white background. Override it here. */
+[data-testid="stToolbar"],
+[data-testid="stToolbar"] > * {
+  background-color: var(--bg-app) !important;
+  border-bottom: var(--border-thin) !important;
+}
+
+/* Running status text & Stop button */
+[data-testid="stStatusWidget"],
+[data-testid="stStatusWidget"] * {
+  background-color: transparent !important;
+  color: var(--color-text) !important;
+}
+
+/* Override Streamlit's hardcoded rgba() on the running-man icon SVG */
+[data-testid="stStatusWidgetRunningManIcon"],
+[data-testid="stStatusWidgetRunningManIcon"] svg,
+[data-testid="stToolbar"] svg {
+  fill: var(--color-text) !important;
+  color: var(--color-text) !important;
+}
+
+/* Toolbar header buttons: Deploy, Stop, Main Menu hamburger */
+[data-testid="stBaseButton-header"],
+[data-testid="stMainMenuButton"] {
+  background-color: transparent !important;
+  color: var(--color-text) !important;
+  border: none !important;
+}
+
+[data-testid="stBaseButton-header"]:hover,
+[data-testid="stMainMenuButton"]:hover {
+  background-color: var(--bg-card) !important;
+}
+
+/* Main menu dropdown popup */
+ul[data-testid="stMainMenuList"],
+ul[data-testid="stMainMenuList"] li,
+ul[data-testid="stMainMenuList"] span {
+  background-color: var(--bg-card) !important;
+  color: var(--color-text) !important;
+}
+
+ul[data-testid="stMainMenuList"] li:hover {
+  background-color: var(--accent) !important;
+  color: #ffffff !important;
+}

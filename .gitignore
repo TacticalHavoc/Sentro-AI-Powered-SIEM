@@ -10,6 +10,7 @@ ENV/
 # Databases & Cache
 data/soc_records.db
 data/audit/audit_trail.json
+data/*.log
 __pycache__/
 *.py[cod]
 *$py.class

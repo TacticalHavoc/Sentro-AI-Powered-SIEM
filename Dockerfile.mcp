@@ -1,0 +1,23 @@
+FROM python:3.11-slim
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt .
+# Install the workspace requirements + the official MCP SDK and dependencies
+RUN pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir mcp uvicorn starlette
+
+COPY . .
+
+ENV PYTHONUNBUFFERED=1
+EXPOSE 8000
+
+# Health check calling the custom Starlette health route
+HEALTHCHECK --interval=10s --timeout=5s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:8000/health
+
+CMD ["python3", "mcp_server/server.py", "--sse"]

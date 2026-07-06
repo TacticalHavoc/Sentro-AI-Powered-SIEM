@@ -39,9 +39,9 @@ async def handler(websocket):
                 await websocket.send(json.dumps({"status": "acknowledged"}))
                 
             elif msg_type == "log":
-                log_content = data.get("content", "")
-                if log_content:
-                    # Enqueue log for worker processes
+                log_content = data.get("content", "").strip()
+                # Reject empty, whitespace-only, or suspiciously short lines
+                if log_content and len(log_content) > 5:
                     task_queue.put({
                         "device_id": device_id,
                         "device_ip": ip_address,
@@ -72,6 +72,12 @@ async def send_isolation_command(device_id: str, target_ip: str, block: bool) ->
 def run_websocket_server():
     """Sync wrapper to run the asyncio WebSocket server in a separate thread."""
     init_db()
+    
+    # Start background log processor worker thread
+    from host.processor import start_worker
+    worker_thread = threading.Thread(target=start_worker, daemon=True)
+    worker_thread.start()
+    print("[*] Background log triage worker thread started.")
     
     async def main_async():
         async with websockets.serve(handler, "0.0.0.0", HOST_PORT):

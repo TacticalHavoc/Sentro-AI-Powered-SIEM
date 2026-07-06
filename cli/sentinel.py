@@ -10,8 +10,12 @@ from agents.pipeline import SOCPipeline, SecurityContext, UntrustedLogPayload
 from mcp_server.server import handle_block_ip
 from security.hmac_tokens import generate_approval_token
 from security.audit_trail import verify_audit_trail_integrity
-from host.processor import get_devices, process_single_log, register_or_update_device
+from host.processor import get_devices, process_single_log, register_or_update_device, get_system_ip, delete_device, init_db, DB_PATH
 from evaluation.evaluate import run_evaluation
+from host.onboarding.scanner import scan_subnet_hosts
+from host.onboarding.deployer import deploy_agent_to_remote
+
+SYSTEM_IP = get_system_ip()
 
 @click.group()
 def main():
@@ -32,9 +36,8 @@ def device_list():
     click.echo(click.style("=== AISIEM Monitored Fleet ===", fg="cyan", bold=True))
     devices = get_devices()
     if not devices:
-        # Seed standard if empty
-        register_or_update_device("device-host-01", "corporate-triage-node", "192.168.1.50")
-        devices = get_devices()
+        click.echo("No registered fleet devices found.")
+        return
         
     for d in devices:
         status_color = "red" if d["status"] == "UNDER ATTACK" else "green"
@@ -44,6 +47,15 @@ def device_list():
             f"Device ID: {d['id']} | Host: {d['hostname']} | IP: {d['ip_address']} | "
             f"Status: " + click.style(d["status"], fg=status_color, bold=True)
         )
+
+@device.command(name="delete")
+@click.argument("device_id")
+def device_delete(device_id):
+    """Delete a monitored fleet device from the database."""
+    if delete_device(device_id):
+        click.echo(click.style(f"[+] Device '{device_id}' successfully deleted.", fg="green", bold=True))
+    else:
+        click.echo(click.style(f"[-] Error: Device '{device_id}' not found.", fg="red"))
 
 @device.command(name="status")
 @click.argument("device_id")
@@ -66,17 +78,60 @@ def device_status(device_id):
     click.echo(f"Current State : {target['status']}")
     click.echo(f"Last Heartbeat: {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(target['last_heartbeat']))}")
 
+@device.command(name="scan")
+@click.option("--range", required=True, help="Subnet range to scan (CIDR), e.g., 192.168.1.0/24")
+def device_scan(range):
+    """Scan subnet range for live hosts with port 22 open."""
+    click.echo(click.style(f"[*] Initiating network scan for SSH targets on: {range} ...", fg="cyan"))
+    hosts = scan_subnet_hosts(range)
+    
+    click.echo(click.style("=== Scan Discovered SSH Targets ===", fg="yellow", bold=True))
+    if not hosts:
+        click.echo("No active hosts with SSH port 22 open found.")
+        return
+        
+    for i, h in enumerate(hosts):
+        sim_tag = " [Simulated]" if h.get("simulated") else ""
+        click.echo(f"[{i + 1}] IP: {h['ip_address']} | Hostname: {h['hostname']} | OS: {h['os']}{sim_tag}")
+
+@device.command(name="onboard")
+@click.option("--ip", required=True, help="Target host IP address.")
+@click.option("--username", default="root", help="SSH username.")
+@click.option("--hostname", required=True, help="Assigned hostname.")
+@click.option("--device-id", required=True, help="Assigned Device ID.")
+def device_onboard(ip, username, hostname, device_id):
+    """Securely onboard a fleet node over SSH/SFTP."""
+    password = click.prompt("Enter SSH Password", hide_input=True)
+    
+    click.echo(click.style(f"[*] Starting onboarding process on {ip}...", fg="cyan"))
+    
+    res = deploy_agent_to_remote(
+        ip=ip,
+        username=username,
+        password_or_key=password,
+        hostname=hostname,
+        device_id=device_id
+    )
+    
+    # Immediately clear password from local variable
+    password = None
+    
+    if res.get("status") == "success":
+        click.echo(click.style(f"[+] SUCCESS: {res.get('message')}", fg="green", bold=True))
+    else:
+        click.echo(click.style(f"[-] FAILED: {res.get('error')}", fg="red", bold=True))
+
 # ==========================================
 # THREAT INVESTIGATION
 # ==========================================
 @main.command(name="investigate")
 @click.option("--log", required=False, help="Explicit log content string.")
-@click.option("--ip", default="192.168.1.50", help="IP address associated with the log.")
+@click.option("--ip", default=SYSTEM_IP, help="IP address associated with the log.")
 def investigate(log, ip):
     """Run full triage and analysis pipeline on a log payload."""
     click.echo(click.style("=== Launching CLI Investigation Pipeline ===", fg="cyan", bold=True))
     
-    raw_content = log if log else "timestamp='2026-07-04 18:23:01' event='Successful SSH login - Session opened for user root' source_ip='192.168.1.50'"
+    raw_content = log if log else f"timestamp='2026-07-04 18:23:01' event='Successful SSH login - Session opened for user root' source_ip='{SYSTEM_IP}'"
     
     click.echo("[*] Submitting log to XML structural isolation analyzer...")
     res = process_single_log("device-host-01", ip, raw_content)
@@ -149,6 +204,23 @@ def audit_verify():
 def benchmark():
     """Run Antigravity evaluations over labeled dataset."""
     run_evaluation()
+
+# ==========================================
+# DATABASE CLEANING / RESET
+# ==========================================
+@main.command(name="reset-db")
+def reset_db():
+    """Wipes the database and starts fresh with no records."""
+    if os.path.exists(DB_PATH):
+        try:
+            os.remove(DB_PATH)
+            click.echo(click.style("[+] Database wiped and reset successfully.", fg="green", bold=True))
+            init_db()
+        except Exception as e:
+            click.echo(click.style(f"[-] Error wiping database: {str(e)}", fg="red"))
+    else:
+        click.echo("Database file does not exist. Initializing a clean database...")
+        init_db()
 
 if __name__ == "__main__":
     main()

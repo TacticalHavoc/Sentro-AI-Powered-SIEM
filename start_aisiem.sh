@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# AISIEM Master Services Unified Launcher
+# Sentro Master Services Unified Launcher
 
 echo "========================================="
-echo "   Starting AISIEM Master SOC Services   "
+echo "   Starting Sentro Master SOC Services   "
 echo "========================================="
 
 # 1. Start WebSocket receiver in the background
@@ -19,17 +19,21 @@ echo "Analyst Panel: http://localhost:8501"
 echo "Press Ctrl+C to stop all host services cleanly."
 echo "========================================="
 
-# Trap exit signals to kill background processes cleanly
+# Clean shutdown trap
 cleanup() {
     echo ""
-    echo "[*] Shutting down AISIEM Host Services..."
+    echo "[*] Shutting down Sentro Host Services..."
     kill $RECEIVER_PID 2>/dev/null
     kill $STREAMLIT_PID 2>/dev/null
+    # Kill any background agent processes if they are running locally
+    pkill -f "agent/sender.py" 2>/dev/null || true
+    wait $RECEIVER_PID 2>/dev/null
+    wait $STREAMLIT_PID 2>/dev/null
     echo "[+] Shutdown complete."
     exit 0
 }
 
-trap cleanup INT TERM EXIT
+trap cleanup SIGINT SIGTERM
 
 # Keep script running to monitor children
 wait
