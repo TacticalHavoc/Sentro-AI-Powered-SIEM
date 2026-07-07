@@ -142,6 +142,60 @@ def save_log_analysis(device_id: str, log_content: str, context: SecurityContext
     conn.commit()
     conn.close()
 
+def save_raw_log(device_id: str, device_ip: str, log_content: str):
+    """Saves raw un-triaged background log telemetry directly to the database without running AI."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    import datetime
+    timestamp = datetime.datetime.utcnow().isoformat() + "Z"
+    
+    cursor.execute("""
+        INSERT INTO logs (device_id, timestamp, log_content, severity, is_threat, mitre_tags, remediation, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    """, (
+        device_id,
+        timestamp,
+        log_content,
+        0, # Default severity
+        0, # Default threat flag
+        "", # No mitre tags yet
+        "", # No playbook yet
+        "UNRESOLVED" # Shows as unresolved/untriaged
+    ))
+    conn.commit()
+    conn.close()
+
+    # Log receipt to audit trail
+    log_to_audit_trail(
+        agent="Log_Ingester",
+        action="log_received",
+        details={
+            "device_id": device_id,
+            "source_ip": device_ip,
+            "log_length": len(log_content)
+        },
+        status="QUEUED"
+    )
+
+def update_log_analysis(log_id: int, context: SecurityContext):
+    """Updates an existing log record with processed analysis results."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE logs
+        SET severity = ?, is_threat = ?, mitre_tags = ?, remediation = ?, status = ?
+        WHERE id = ?
+    """, (
+        context.severity_score,
+        1 if context.is_real_threat else 0,
+        ", ".join(context.mitre_enrichment),
+        context.remediation_plan or "",
+        "UNRESOLVED" if context.is_real_threat else "RESOLVED",
+        log_id
+    ))
+    conn.commit()
+    conn.close()
+
 def get_recent_logs(limit: int = 50) -> list:
     """Returns the most recent ingested and analyzed logs."""
     conn = sqlite3.connect(DB_PATH)
@@ -171,10 +225,36 @@ def get_recent_logs(limit: int = 50) -> list:
         })
     return logs
 
+def get_recent_unresolved_logs(limit: int = 20) -> list:
+    """Returns recently ingested background telemetry logs that have not yet been triaged by AI."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT l.id, d.hostname, l.timestamp, l.log_content, l.device_id, d.ip_address
+        FROM logs l
+        LEFT JOIN devices d ON l.device_id = d.id
+        WHERE l.severity = 0 AND l.is_threat = 0 AND (l.remediation IS NULL OR l.remediation = '') AND l.status = 'UNRESOLVED'
+        ORDER BY l.id DESC LIMIT ?
+    """, (limit,))
+    rows = cursor.fetchall()
+    conn.close()
+    
+    logs = []
+    for row in rows:
+        logs.append({
+            "id": row[0],
+            "hostname": row[1] or "Unknown",
+            "timestamp": row[2],
+            "log_content": row[3],
+            "device_id": row[4] or "Unknown",
+            "ip_address": row[5] or "127.0.0.1"
+        })
+    return logs
+
 # Multi-process queue for ingestion
 task_queue = Queue()
 
-def process_single_log(device_id: str, device_ip: str, log_content: str) -> SecurityContext:
+def process_single_log(device_id: str, device_ip: str, log_content: str, log_id: int = None) -> SecurityContext:
     """
     Executes the multi-agent assessment pipeline on a single log string.
     Logs the decisions to the audit trail and database.
@@ -197,8 +277,11 @@ def process_single_log(device_id: str, device_ip: str, log_content: str) -> Secu
         final_state.remediation_plan = "None (Log/Source IP certified safe by operator)"
         final_state.mitre_enrichment = []
     
-    # Save to local SQLite database
-    save_log_analysis(device_id, log_content, final_state)
+    # Save or update local SQLite database
+    if log_id:
+        update_log_analysis(log_id, final_state)
+    else:
+        save_log_analysis(device_id, log_content, final_state)
     
     # Log the ingestion and agent outcomes to audit trail
     log_to_audit_trail(
@@ -222,7 +305,7 @@ def process_single_log(device_id: str, device_ip: str, log_content: str) -> Secu
     return final_state
 
 def start_worker():
-    """Worker daemon that pulls from queue and processes logs."""
+    """Worker daemon that pulls from queue and processes logs by saving them raw (no background AI load)."""
     init_db()
     while True:
         try:
@@ -232,7 +315,7 @@ def start_worker():
             device_id = item.get("device_id")
             device_ip = item.get("device_ip")
             log_content = item.get("log_content")
-            process_single_log(device_id, device_ip, log_content)
+            save_raw_log(device_id, device_ip, log_content)
         except Exception as e:
             print(f"[Worker Error]: {str(e)}")
             time.sleep(1)

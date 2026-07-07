@@ -309,6 +309,48 @@ def restart_remote_agent(ip: str, username: str, password_or_key: str) -> dict:
         if ssh:
             ssh.close()
 
+def decommission_remote_agent(ip: str, username: str, password_or_key: str) -> dict:
+    """Connects to target host and stops the agent service before deletion."""
+    ssh = None
+    try:
+        ssh = paramiko.SSHClient()
+        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+        ssh.connect(ip, username=username, password=password_or_key, timeout=10)
+        
+        def run_cmd_with_sudo(cmd_str: str) -> tuple:
+            if username != "root":
+                stdin, stdout, stderr = ssh.exec_command(f"sudo -S {cmd_str}")
+                if password_or_key:
+                    stdin.write(password_or_key + "\n")
+                    stdin.flush()
+                exit_status = stdout.channel.recv_exit_status()
+                return exit_status, stdout.read().decode().strip(), stderr.read().decode().strip()
+            else:
+                return execute_ssh_command(ssh, cmd_str)
+
+        # Stop service
+        exit_code, out, err = run_cmd_with_sudo("systemctl stop aisiem-agent")
+        if exit_code != 0:
+            raise Exception(f"Failed to stop service: {err}")
+            
+        # Disable service so it doesn't start up on reboot
+        run_cmd_with_sudo("systemctl disable aisiem-agent")
+        
+        log_to_audit_trail(
+            agent="SOC_Onboarding_Agent",
+            action="remote_agent_stopped",
+            details={"target_ip": ip},
+            status="success"
+        )
+        
+        return {"status": "success", "message": f"Successfully stopped agent service on remote host {ip}."}
+    except Exception as e:
+        return {"status": "failed", "error": str(e)}
+    finally:
+        password_or_key = None
+        if ssh:
+            ssh.close()
+
 def subprocess_spawn_local_agent(config_path: str, env: dict):
     """Spawns the local telemetry agent in a separate subprocess."""
     import subprocess

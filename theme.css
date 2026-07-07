@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Outfit:wght@400;500;700;900&family=Space+Mono:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;900&family=Space+Mono:wght@400;700&display=swap');
 
 /* 1. GLOBAL RESETS */
 * { 
@@ -42,7 +42,7 @@
 h1, h2, h3, h4, h5, h6,
 .stMarkdown h1, .stMarkdown h2, .stMarkdown h3,
 .stMarkdown h4, .stMarkdown h5, .stMarkdown h6 {
-  font-family: 'Archivo Black', 'Outfit', sans-serif;
+  font-family: 'Outfit', sans-serif;
   font-weight: 900;
   text-transform: uppercase;
   color: var(--color-text) !important;
@@ -552,4 +552,19 @@ ul[data-testid="stMainMenuList"] span {
 ul[data-testid="stMainMenuList"] li:hover {
   background-color: var(--accent) !important;
   color: #ffffff !important;
+}
+
+/* Hide Streamlit default hamburger menu and footer elements */
+#MainMenu, header, footer, [data-testid="stHeader"], [data-testid="stFooter"] {
+  visibility: hidden !important;
+  display: none !important;
+  height: 0 !important;
+}
+
+/* Enforce layout spacing rules: no margins and snap elements to top */
+[data-testid="stAppViewContainer"] {
+  padding-top: 0 !important;
+}
+[data-testid="stMain"] {
+  padding-top: 2rem !important;
 }

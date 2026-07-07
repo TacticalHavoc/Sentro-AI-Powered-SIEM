@@ -14,14 +14,14 @@ from agents.pipeline import SOCPipeline, SecurityContext, UntrustedLogPayload
 from mcp_server.server import handle_block_ip, handle_get_audit_trail
 from security.hmac_tokens import generate_approval_token
 from security.audit_trail import verify_audit_trail_integrity
-from host.processor import get_devices, get_recent_logs, process_single_log, register_or_update_device, DB_PATH, init_db, certify_as_safe, get_system_ip, get_local_subnet, delete_device
+from host.processor import get_devices, get_recent_logs, process_single_log, register_or_update_device, DB_PATH, init_db, certify_as_safe, get_system_ip, get_local_subnet, delete_device, get_recent_unresolved_logs
 import importlib
 import host.onboarding.scanner
 import host.onboarding.deployer
 importlib.reload(host.onboarding.scanner)
 importlib.reload(host.onboarding.deployer)
 from host.onboarding.scanner import scan_subnet_hosts
-from host.onboarding.deployer import deploy_agent_to_remote, restart_remote_agent
+from host.onboarding.deployer import deploy_agent_to_remote, restart_remote_agent, decommission_remote_agent
 from host.metrics import get_live_metrics
 
 # 1. PAGE INITIALIZATION
@@ -243,6 +243,22 @@ if page == "🔌 Ingest & Analyze":
             selected_device_id = st.text_input("Device ID (manual)", value="device-host-01")
             selected_device_ip = st.text_input("Source IP Address", value=get_system_ip())
         
+        # Get unresolved raw logs from DB
+        unresolved_logs = get_recent_unresolved_logs(30)
+        selected_unresolved_id = None
+        selected_unresolved_ip = None
+        selected_unresolved_content = ""
+        
+        if unresolved_logs:
+            st.markdown("<br><b>Select from recently ingested background logs:</b>", unsafe_allow_html=True)
+            log_choices = {f"[{l['hostname']}] {l['timestamp']} | {l['log_content'][:80]}...": l for l in unresolved_logs}
+            chosen_log_label = st.selectbox("Select Log Line", ["-- Paste Custom Log --"] + list(log_choices.keys()))
+            if chosen_log_label != "-- Paste Custom Log --":
+                chosen_log = log_choices[chosen_log_label]
+                selected_unresolved_id = chosen_log["id"]
+                selected_unresolved_ip = chosen_log["ip_address"]
+                selected_unresolved_content = chosen_log["log_content"]
+                
         # Log input — paste or upload a real log line
         st.markdown("<br>", unsafe_allow_html=True)
         uploaded_file = st.file_uploader("Upload a syslog / auth.log file", type=["log", "txt"])
@@ -254,11 +270,13 @@ if page == "🔌 Ingest & Analyze":
         else:
             raw_log_input = st.text_area(
                 "Paste a raw log line to analyse",
+                value=selected_unresolved_content,
                 placeholder="e.g.  Jul  6 12:34:01 server sshd[1234]: Failed password for root from 203.0.113.42 port 52614 ssh2",
                 height=120
             )
                 
-        target_ip = st.text_input("Asset / Target Source IP Address", value=selected_device_ip)
+        default_ip = selected_unresolved_ip if selected_unresolved_ip else selected_device_ip
+        target_ip = st.text_input("Asset / Target Source IP Address", value=default_ip)
         
         if st.button("🚀 Run Multi-Agent SOC Pipeline", use_container_width=True):
             st.session_state.action_status = None
@@ -269,7 +287,7 @@ if page == "🔌 Ingest & Analyze":
                 time.sleep(0.5)
                 status.update(label="[Triage Agent] Analyzing raw payload XML-framed structural isolation...")
                 st.write("✓ Running Triage Agent: scoring severity & filtering noise...")
-                res = process_single_log(selected_device_id, target_ip, raw_log_input)
+                res = process_single_log(selected_device_id, target_ip, raw_log_input, log_id=selected_unresolved_id)
                 time.sleep(0.8)
                 status.update(label="[Investigator Agent] Running log correlation timeline builder...")
                 st.write("✓ Running Investigator Agent: building correlated threat timeline...")
@@ -450,10 +468,19 @@ elif page == "🖥️ Monitored Fleet Grid":
                             else:
                                 st.error(res.get("error"))
                                 
-                if st.button("🗑️ Delete Node", key=f"del_{d['id']}", use_container_width=True):
-                    delete_device(d['id'])
-                    st.success(f"Device {d['id']} deleted successfully.")
-                    st.rerun()
+                with st.expander("🗑️ Decommission & Delete Node", expanded=False):
+                    del_user = st.text_input("SSH Username", value="root", key=f"del_user_{d['id']}")
+                    del_pass = st.text_input("SSH Password / Private Key", type="password", key=f"del_pass_{d['id']}")
+                    if st.button("Stop Agent & Delete Node", key=f"del_btn_{d['id']}", use_container_width=True):
+                        with st.spinner("Connecting via SSH to stop remote agent and delete..."):
+                            res = decommission_remote_agent(d["ip_address"], del_user, del_pass)
+                            if res.get("status") == "success":
+                                delete_device(d["id"])
+                                st.success(f"Device {d['id']} decommissioned and deleted successfully.")
+                                time.sleep(1.5)
+                                st.rerun()
+                            else:
+                                st.error(f"Failed to decommission remote agent: {res.get('error')}. Node was not deleted.")
 
 elif page == "📜 Live Events Feed":
     st.markdown("### 📜 Real-time Ingested Logs Feed")
