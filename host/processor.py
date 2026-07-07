@@ -56,32 +56,67 @@ def init_db():
     conn.commit()
     conn.close()
 
+def normalize_log_pattern(log_content: str) -> str:
+    """Strips timestamps, PIDs, and ports to create a normalized log signature."""
+    import re
+    # Remove standard syslog date format (e.g. Jul 6 12:34:01)
+    pattern = re.sub(r'\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}\b', '', log_content)
+    # Remove ISO timestamp format
+    pattern = re.sub(r'\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?\b', '', pattern)
+    # Remove process ID brackets (e.g. [1234])
+    pattern = re.sub(r'\[\d+\]', '[]', pattern)
+    # Remove dynamic port numbers (e.g. port 12345)
+    pattern = re.sub(r'\bport\s+\d+\b', 'port *', pattern)
+    return pattern.strip()
+
 def certify_as_safe(source_ip: str, log_pattern: str):
     """Inserts a source IP or log pattern into the certified safe whitelist."""
+    import re
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     import datetime
     timestamp = datetime.datetime.utcnow().isoformat() + "Z"
+    
+    # Store normalized pattern and source IP
+    normalized = normalize_log_pattern(log_pattern) if log_pattern else ""
     cursor.execute(
         "INSERT INTO certified_safe (source_ip, log_pattern, timestamp) VALUES (?, ?, ?)",
-        (source_ip, log_pattern, timestamp)
+        (source_ip, normalized, timestamp)
     )
+    
+    # Also extract any other IPs in the log and whitelist them as well
+    if log_pattern:
+        found_ips = re.findall(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b', log_pattern)
+        for ip in found_ips:
+            if ip != source_ip:
+                cursor.execute(
+                    "INSERT INTO certified_safe (source_ip, log_pattern, timestamp) VALUES (?, ?, ?)",
+                    (ip, "", timestamp)
+                )
+                
     conn.commit()
     conn.close()
 
 def check_certified_safe(source_ip: str, log_content: str) -> bool:
     """Checks if a log content or source IP has been whitelisted as safe."""
+    import re
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("SELECT source_ip, log_pattern FROM certified_safe")
     rows = cursor.fetchall()
     conn.close()
     
+    found_ips = re.findall(r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b', log_content)
+    normalized_content = normalize_log_pattern(log_content)
+    
     for ip, pattern in rows:
-        if ip and ip == source_ip:
-            return True
-        if pattern and pattern in log_content:
-            return True
+        if ip:
+            if ip == source_ip or ip in found_ips:
+                return True
+        if pattern:
+            normalized_pattern = normalize_log_pattern(pattern)
+            if normalized_pattern and normalized_pattern in normalized_content:
+                return True
     return False
 
 def register_or_update_device(device_id: str, hostname: str, ip_address: str, status: str = "HEALTHY"):

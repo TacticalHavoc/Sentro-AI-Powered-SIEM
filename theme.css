@@ -554,11 +554,20 @@ ul[data-testid="stMainMenuList"] li:hover {
   color: #ffffff !important;
 }
 
-/* Hide Streamlit default hamburger menu and footer elements */
-#MainMenu, header, footer, [data-testid="stHeader"], [data-testid="stFooter"] {
+/* Hide default main menu, footer, and default decoration elements */
+#MainMenu, footer, [data-testid="stFooter"], [data-testid="stDecoration"] {
   visibility: hidden !important;
   display: none !important;
-  height: 0 !important;
+}
+
+/* Style the header bar to be transparent and click-through, but keep collapse button visible */
+[data-testid="stHeader"], header {
+  background: transparent !important;
+  background-color: transparent !important;
+  pointer-events: none;
+}
+[data-testid="stHeader"] *, header * {
+  pointer-events: auto;
 }
 
 /* Enforce layout spacing rules: no margins and snap elements to top */

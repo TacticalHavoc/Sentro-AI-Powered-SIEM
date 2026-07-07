@@ -24,10 +24,10 @@ from host.onboarding.scanner import scan_subnet_hosts
 from host.onboarding.deployer import deploy_agent_to_remote, restart_remote_agent, decommission_remote_agent
 from host.metrics import get_live_metrics
 
-# 1. PAGE INITIALIZATION
+# 1. PAGE INITIALIZATION - CLEAN INDEX
 st.set_page_config(
     page_title="Sentro : AI powered SIEM Analyst Console",
-    page_icon="🛡️",
+    page_icon=None,
     layout="wide"
 )
 
@@ -113,7 +113,7 @@ if "action_status" not in st.session_state:
 if "action_type" not in st.session_state:
     st.session_state.action_type = None
 if "current_page" not in st.session_state:
-    st.session_state.current_page = "🔌 Ingest & Analyze"
+    st.session_state.current_page = "Ingest & Analyze"
 
 # Ensure DB is created
 init_db()
@@ -162,25 +162,25 @@ with st.sidebar:
     
     if st.session_state.current_tab == "Operation":
         # Section 1: Monitoring
-        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 5px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>📊 Monitoring & Fleet</p>", unsafe_allow_html=True)
-        render_sidebar_button("🖥️ Monitored Fleet Grid", "🖥️ Monitored Fleet Grid")
+        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 5px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>Monitoring & Fleet</p>", unsafe_allow_html=True)
+        render_sidebar_button("Monitored Fleet Grid", "Monitored Fleet Grid")
                 
         # Section 2: Central SIEM
-        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 20px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>🛡️ Central SIEM</p>", unsafe_allow_html=True)
-        render_sidebar_button("🔌 Ingest & Analyze", "🔌 Ingest & Analyze")
-        render_sidebar_button("📜 Live Events Feed", "📜 Live Events Feed")
-        render_sidebar_button("⛓️ Cryptographic Ledger", "⛓️ Cryptographic Ledger")
+        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 20px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>Central SIEM</p>", unsafe_allow_html=True)
+        render_sidebar_button("Ingest & Analyze", "Ingest & Analyze")
+        render_sidebar_button("Live Events Feed", "Live Events Feed")
+        render_sidebar_button("Cryptographic Ledger", "Cryptographic Ledger")
 
         # Section 3: Rules & Search
-        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 20px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>🔍 Search & Rules</p>", unsafe_allow_html=True)
-        render_sidebar_button("🔎 Log Search Engine", "🔎 Log Search Engine")
-        render_sidebar_button("📋 Parser Schemas & Rules", "📋 Parser Schemas & Rules")
+        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 20px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>Search & Rules</p>", unsafe_allow_html=True)
+        render_sidebar_button("Log Search Engine", "Log Search Engine")
+        render_sidebar_button("Parser Schemas & Rules", "Parser Schemas & Rules")
     else:
         # Management Tab content
-        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 5px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>⚙️ Provisioning & Devices</p>", unsafe_allow_html=True)
-        render_sidebar_button("🛠️ Provision New Device", "🛠️ Provision New Device")
-        render_sidebar_button("📈 Performance Metrics", "📈 Performance & Benchmarks")
-        render_sidebar_button("📖 Project About", "📖 Project About")
+        st.markdown("<p style='color: var(--color-muted); font-size: 0.65rem; font-weight: 800; text-transform: uppercase; margin-top: 5px; margin-bottom: 5px; font-family: \"Space Mono\", monospace;'>Provisioning & Devices</p>", unsafe_allow_html=True)
+        render_sidebar_button("Provision New Device", "Provision New Device")
+        render_sidebar_button("Performance Metrics", "Performance & Benchmarks")
+        render_sidebar_button("Project About", "Project About")
 
     # Active page indicator block
     st.markdown(f"""
@@ -203,29 +203,35 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 # 7. GLOBAL METRICS ROW (Always displayed at the top for real-time monitoring)
-metrics = get_live_metrics()
-col_m1, col_m2, col_m3, col_m4, col_m5 = st.columns(5)
-with col_m1:
-    st.markdown(f'<div class="cyber-card"><span class="metric-label">Ingested Logs</span><br><span class="metric-value">{metrics["total_events"]}</span></div>', unsafe_allow_html=True)
-with col_m2:
-    st.markdown(f'<div class="cyber-card"><span class="metric-label">Threats Logged</span><br><span class="metric-value status-threat">{metrics["total_threats"]}</span></div>', unsafe_allow_html=True)
-with col_m3:
-    st.markdown(f'<div class="cyber-card"><span class="metric-label">Events / Sec (EPS)</span><br><span class="metric-value">{metrics["eps"]}</span></div>', unsafe_allow_html=True)
-with col_m4:
-    st.markdown(f'<div class="cyber-card"><span class="metric-label">Queue Depth</span><br><span class="metric-value">{metrics["queue_depth"]}</span></div>', unsafe_allow_html=True)
-with col_m5:
-    st.markdown(f'<div class="cyber-card"><span class="metric-label">System Health</span><br><span class="metric-value status-benign">98.7%</span></div>', unsafe_allow_html=True)
+metrics_interval = 5 if st.session_state.get("auto_refresh_chk", True) else None
+
+@st.fragment(run_every=metrics_interval)
+def render_metrics_row():
+    metrics = get_live_metrics()
+    col_m1, col_m2, col_m3, col_m4, col_m5 = st.columns(5)
+    with col_m1:
+        st.markdown(f'<div class="cyber-card"><span class="metric-label">Ingested Logs</span><br><span class="metric-value">{metrics["total_events"]}</span></div>', unsafe_allow_html=True)
+    with col_m2:
+        st.markdown(f'<div class="cyber-card"><span class="metric-label">Threats Logged</span><br><span class="metric-value status-threat">{metrics["total_threats"]}</span></div>', unsafe_allow_html=True)
+    with col_m3:
+        st.markdown(f'<div class="cyber-card"><span class="metric-label">Events / Sec (EPS)</span><br><span class="metric-value">{metrics["eps"]}</span></div>', unsafe_allow_html=True)
+    with col_m4:
+        st.markdown(f'<div class="cyber-card"><span class="metric-label">Queue Depth</span><br><span class="metric-value">{metrics["queue_depth"]}</span></div>', unsafe_allow_html=True)
+    with col_m5:
+        st.markdown(f'<div class="cyber-card"><span class="metric-label">System Health</span><br><span class="metric-value status-benign">98.7%</span></div>', unsafe_allow_html=True)
+
+render_metrics_row()
 
 st.markdown("<br>", unsafe_allow_html=True)
 
 # 8. CONDITIONAL SCREEN ROUTING
 page = st.session_state.current_page
 
-if page == "🔌 Ingest & Analyze":
+if page == "Ingest & Analyze":
     col_left, col_right = st.columns([1, 1.2])
     
     with col_left:
-        st.markdown('<h3 class="brutalist-title" style="font-size:1.3rem; border-bottom: 2px solid var(--border-color); padding-bottom:8px;">📥 Ingestion Engine</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 class="brutalist-title" style="font-size:1.3rem; border-bottom: 2px solid var(--border-color); padding-bottom:8px;">Ingestion Engine</h3>', unsafe_allow_html=True)
         
         # Device selector — from live registered fleet only
         selected_device_ip = "0.0.0.0"
@@ -278,22 +284,22 @@ if page == "🔌 Ingest & Analyze":
         default_ip = selected_unresolved_ip if selected_unresolved_ip else selected_device_ip
         target_ip = st.text_input("Asset / Target Source IP Address", value=default_ip)
         
-        if st.button("🚀 Run Multi-Agent SOC Pipeline", use_container_width=True):
+        if st.button("Run Multi-Agent SOC Pipeline", use_container_width=True):
             st.session_state.action_status = None
             st.session_state.action_type = None
             
-            with st.status("[!] Instantiating security matrices...") as status:
+            with st.status("[+] Instantiating security matrices...") as status:
                 st.write("Initializing local multi-agent system context...")
                 time.sleep(0.5)
                 status.update(label="[Triage Agent] Analyzing raw payload XML-framed structural isolation...")
-                st.write("✓ Running Triage Agent: scoring severity & filtering noise...")
+                st.write("[+] Running Triage Agent: scoring severity & filtering noise...")
                 res = process_single_log(selected_device_id, target_ip, raw_log_input, log_id=selected_unresolved_id)
                 time.sleep(0.8)
                 status.update(label="[Investigator Agent] Running log correlation timeline builder...")
-                st.write("✓ Running Investigator Agent: building correlated threat timeline...")
+                st.write("[+] Running Investigator Agent: building correlated threat timeline...")
                 time.sleep(0.6)
                 status.update(label="[Response Agent] Proposing remediation containment rules...")
-                st.write("✓ Running Response Agent: drafting playbook rules...")
+                st.write("[+] Running Response Agent: drafting playbook rules...")
                 time.sleep(0.4)
                 status.update(label="Pipeline assessment complete!", state="complete")
                 
@@ -302,30 +308,30 @@ if page == "🔌 Ingest & Analyze":
                 "raw_log": raw_log_input,
                 "device_id": selected_device_id
             }
-
+ 
         if st.session_state.pipeline_result:
             ctx = st.session_state.pipeline_result["context"]
             st.markdown("<br>", unsafe_allow_html=True)
             st.markdown('<div class="cyber-card">', unsafe_allow_html=True)
-            st.markdown('<h4 style="margin-top:0; font-weight:800; color: var(--corporate-accent); text-transform:uppercase;">🛡️ Prompt-Injection Sanitizer Guardrail</h4>', unsafe_allow_html=True)
+            st.markdown('<h4 style="margin-top:0; font-weight:800; color: var(--corporate-accent); text-transform:uppercase;">Prompt-Injection Sanitizer Guardrail</h4>', unsafe_allow_html=True)
             
             col_g1, col_g2 = st.columns(2)
             with col_g1:
                 if ctx.known_pattern_flagged:
-                    st.markdown("🚨 **Known Pattern Flagged**: **YES**")
+                    st.markdown("**Known Pattern Flagged**: YES")
                 else:
-                    st.markdown("🟢 **Known Pattern Flagged**: **NO** (Clean)")
+                    st.markdown("**Known Pattern Flagged**: NO (Clean)")
             with col_g2:
                 if ctx.structural_isolation_held:
-                    st.markdown("✅ **Structural Isolation Held**: **YES**")
+                    st.markdown("**Structural Isolation Held**: YES")
                 else:
-                    st.markdown("❌ **Structural Isolation Held**: **NO**")
+                    st.markdown("**Structural Isolation Held**: NO")
                     
             st.caption("Untrusted log content was framed within isolated XML tags with schema enforcement, neutralizing any embedded commands.")
             st.markdown('</div>', unsafe_allow_html=True)
             
     with col_right:
-        st.markdown('<h3 class="brutalist-title" style="font-size:1.3rem; border-bottom: 2px solid var(--border-color); padding-bottom:8px;">🛡️ SOC Investigation</h3>', unsafe_allow_html=True)
+        st.markdown('<h3 class="brutalist-title" style="font-size:1.3rem; border-bottom: 2px solid var(--border-color); padding-bottom:8px;">SOC Investigation</h3>', unsafe_allow_html=True)
         
         if st.session_state.pipeline_result is None:
             st.info("Awaiting telemetry log injection... Choose a preset log scenario and run the pipeline.")
@@ -350,10 +356,9 @@ if page == "🔌 Ingest & Analyze":
                 badges = "".join([f'<span class="mitre-badge">{tag}</span>' for tag in ctx.mitre_enrichment])
                 st.markdown(badges, unsafe_allow_html=True)
                 st.markdown("<br>", unsafe_allow_html=True)
-                
             if ctx.threat_timeline:
                 st.markdown("**Correlated Incident Timeline:**")
-                timeline_html = "".join([f'<div class="timeline-item">🕒 {evt}</div>' for evt in ctx.threat_timeline])
+                timeline_html = "".join([f'<div class="timeline-item">Time: {evt}</div>' for evt in ctx.threat_timeline])
                 st.markdown(timeline_html, unsafe_allow_html=True)
                 st.markdown("<br>", unsafe_allow_html=True)
                 
@@ -373,7 +378,7 @@ if page == "🔌 Ingest & Analyze":
                 col_b1, col_b2, col_b3 = st.columns(3)
                 
                 with col_b1:
-                    if st.button("✅ Approve Containment", type="primary", use_container_width=True):
+                    if st.button("Approve Containment", type="primary", use_container_width=True):
                         token = generate_approval_token(ctx.log_data.extracted_source_ip)
                         mcp_res = handle_block_ip({
                             "ip_address": ctx.log_data.extracted_source_ip,
@@ -384,16 +389,16 @@ if page == "🔌 Ingest & Analyze":
                         st.session_state.action_type = "Approved"
                         
                 with col_b2:
-                    if st.button("❌ Deny/Dismiss Incident", use_container_width=True):
+                    if st.button("Deny/Dismiss Incident", use_container_width=True):
                         mcp_res = handle_block_ip({
                             "ip_address": ctx.log_data.extracted_source_ip,
                             "human_approval_confirmed": False
                         })
                         st.session_state.action_status = mcp_res
                         st.session_state.action_type = "Denied"
-
+ 
                 with col_b3:
-                    if st.button("🟢 Certify as Safe", use_container_width=True):
+                    if st.button("Certify as Safe", use_container_width=True):
                         certify_as_safe(ctx.log_data.extracted_source_ip, ctx.log_data.raw_log_content)
                         st.session_state.action_status = {
                             "status": "success",
@@ -412,7 +417,7 @@ if page == "🔌 Ingest & Analyze":
                         cursor = conn.cursor()
                         if act_type == "Whitelisted":
                             cursor.execute(
-                                "UPDATE logs SET status='RESOLVED', is_threat=0, severity=0 WHERE device_id=? AND log_content=?",
+                               "UPDATE logs SET status='RESOLVED', is_threat=0, severity=0 WHERE device_id=? AND log_content=?",
                                 (res_data["device_id"], ctx.log_data.raw_log_content)
                             )
                             cursor.execute("UPDATE devices SET status='HEALTHY' WHERE id=?", (res_data["device_id"],))
@@ -423,78 +428,95 @@ if page == "🔌 Ingest & Analyze":
                         conn.close()
                     else:
                         st.error(f"[{act_type}] Remediation Execution Blocked: {mcp_res.get('error')}")
-
-elif page == "🖥️ Monitored Fleet Grid":
-    st.markdown("### 🛰️ Monitored Corporate Fleet Overview")
-    fleet_devices = get_devices()
+ 
+elif page == "Monitored Fleet Grid":
+    grid_interval = 5 if st.session_state.get("auto_refresh_chk", True) else None
     
-    if not fleet_devices:
-        st.info("No registered fleet devices found. Run the agent client on your targets to register.")
-    else:
-        col_d1, col_d2, col_d3 = st.columns(3)
-        cols = [col_d1, col_d2, col_d3]
+    @st.fragment(run_every=grid_interval)
+    def render_fleet_grid():
+        st.markdown("### Monitored Corporate Fleet Overview")
+        fleet_devices = get_devices()
         
-        for idx, d in enumerate(fleet_devices):
-            with cols[idx % 3]:
-                card_color = "var(--border-color)"
-                tone_class = "status-benign"
-                if d["status"] == "UNDER ATTACK":
-                    card_color = "var(--color-threat)"
-                    tone_class = "status-threat"
-                elif d["status"] == "ISOLATED":
-                    card_color = "var(--color-warning)"
-                    tone_class = "status-warning"
-                    
-                st.markdown(f"""
-                <div style="background-color: var(--bg-card); border:1px solid var(--border-color); border-top: 4px solid {card_color}; padding:18px; margin-bottom:15px; box-shadow: none;">
-                    <h4 style="margin:0; color: var(--color-text); font-size:1.1rem; font-weight:800; text-transform:uppercase;">{d["hostname"]}</h4>
-                    <p style="font-size:0.85rem; color: var(--color-muted); margin:5px 0;">IP: <b>{d["ip_address"]}</b> | ID: {d["id"]}</p>
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
-                        <span style="font-size:0.85rem; color: var(--color-text);">Status: <b class="{tone_class}">{d["status"]}</b></span>
-                        <span style="font-size:0.8rem; font-family:'Space Mono', monospace; color: var(--color-muted);">Heartbeat: {datetime.datetime.fromtimestamp(d["last_heartbeat"]).strftime('%H:%M:%S')}</span>
+        if not fleet_devices:
+            st.info("No registered fleet devices found. Run the agent client on your targets to register.")
+        else:
+            col_d1, col_d2, col_d3 = st.columns(3)
+            cols = [col_d1, col_d2, col_d3]
+            
+            for idx, d in enumerate(fleet_devices):
+                with cols[idx % 3]:
+                    card_color = "var(--border-color)"
+                    tone_class = "status-benign"
+                    if d["status"] == "UNDER ATTACK":
+                        card_color = "var(--color-threat)"
+                        tone_class = "status-threat"
+                    elif d["status"] == "ISOLATED":
+                        card_color = "var(--color-warning)"
+                        tone_class = "status-warning"
+                        
+                    st.markdown(f"""
+                    <div style="background-color: var(--bg-card); border:1px solid var(--border-color); border-top: 4px solid {card_color}; padding:18px; margin-bottom:15px; box-shadow: none;">
+                        <h4 style="margin:0; color: var(--color-text); font-size:1.1rem; font-weight:800; text-transform:uppercase;">{d["hostname"]}</h4>
+                        <p style="font-size:0.85rem; color: var(--color-muted); margin:5px 0;">IP: <b>{d["ip_address"]}</b> | ID: {d["id"]}</p>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+                            <span style="font-size:0.85rem; color: var(--color-text);">Status: <b class="{tone_class}">{d["status"]}</b></span>
+                            <span style="font-size:0.8rem; font-family:'Space Mono', monospace; color: var(--color-muted);">Heartbeat: {datetime.datetime.fromtimestamp(d["last_heartbeat"]).strftime('%H:%M:%S')}</span>
+                        </div>
                     </div>
-                </div>
-                """, unsafe_allow_html=True)
-                with st.expander("🔌 Force Reconnect Node", expanded=False):
-                    rec_user = st.text_input("SSH Username", value="root", key=f"rec_user_{d['id']}")
-                    rec_pass = st.text_input("SSH Password / Private Key", type="password", key=f"rec_pass_{d['id']}")
-                    if st.button("Re-establish Connection", key=f"rec_btn_{d['id']}", use_container_width=True):
-                        with st.spinner("Connecting via SSH and restarting service..."):
-                            res = restart_remote_agent(d["ip_address"], rec_user, rec_pass)
-                            if res.get("status") == "success":
-                                st.success(res.get("message"))
-                                time.sleep(1)
-                                st.rerun()
-                            else:
-                                st.error(res.get("error"))
-                                
-                with st.expander("🗑️ Decommission & Delete Node", expanded=False):
-                    del_user = st.text_input("SSH Username", value="root", key=f"del_user_{d['id']}")
-                    del_pass = st.text_input("SSH Password / Private Key", type="password", key=f"del_pass_{d['id']}")
-                    if st.button("Stop Agent & Delete Node", key=f"del_btn_{d['id']}", use_container_width=True):
-                        with st.spinner("Connecting via SSH to stop remote agent and delete..."):
-                            res = decommission_remote_agent(d["ip_address"], del_user, del_pass)
-                            if res.get("status") == "success":
+                    """, unsafe_allow_html=True)
+                    with st.expander("Force Reconnect Node", expanded=False):
+                        rec_user = st.text_input("SSH Username", value="root", key=f"rec_user_{d['id']}")
+                        rec_pass = st.text_input("SSH Password / Private Key", type="password", key=f"rec_pass_{d['id']}")
+                        if st.button("Re-establish Connection", key=f"rec_btn_{d['id']}", use_container_width=True):
+                            with st.spinner("Connecting via SSH and restarting service..."):
+                                res = restart_remote_agent(d["ip_address"], rec_user, rec_pass)
+                                if res.get("status") == "success":
+                                    st.success(res.get("message"))
+                                    time.sleep(1)
+                                    st.rerun()
+                                else:
+                                    st.error(res.get("error"))
+                                    
+                    with st.expander("Decommission & Delete Node", expanded=False):
+                        del_user = st.text_input("SSH Username", value="root", key=f"del_user_{d['id']}")
+                        del_pass = st.text_input("SSH Password / Private Key", type="password", key=f"del_pass_{d['id']}")
+                        force_local = st.checkbox("Force delete locally (skip SSH stop)", key=f"force_local_{d['id']}")
+                        if st.button("Stop Agent & Delete Node", key=f"del_btn_{d['id']}", use_container_width=True):
+                            if force_local:
                                 delete_device(d["id"])
-                                st.success(f"Device {d['id']} decommissioned and deleted successfully.")
+                                st.success(f"Device {d['id']} force deleted from database successfully.")
                                 time.sleep(1.5)
                                 st.rerun()
                             else:
-                                st.error(f"Failed to decommission remote agent: {res.get('error')}. Node was not deleted.")
+                                with st.spinner("Connecting via SSH to stop remote agent and delete..."):
+                                    res = decommission_remote_agent(d["ip_address"], del_user, del_pass)
+                                    if res.get("status") == "success":
+                                        delete_device(d["id"])
+                                        st.success(f"Device {d['id']} decommissioned and deleted successfully.")
+                                        time.sleep(1.5)
+                                        st.rerun()
+                                    else:
+                                        st.error(f"Failed to decommission remote agent: {res.get('error')}. Node was not deleted.")
+                                    
+    render_fleet_grid()
 
-elif page == "📜 Live Events Feed":
-    st.markdown("### 📜 Real-time Ingested Logs Feed")
-    recent_logs = get_recent_logs(50)
+elif page == "Live Events Feed":
+    feed_interval = 5 if st.session_state.get("auto_refresh_chk", True) else None
     
-    if not recent_logs:
-        st.info("No security logs received yet. Ingest a log or connect a remote agent to populate this timeline.")
-    else:
-        for l in recent_logs:
-            threat_flag = "🚨 THREAT" if l["is_threat"] else "🟢 INFO"
-            flag_style = "status-threat" if l["is_threat"] else "status-benign"
-            
-            safe_content = html.escape(l["log_content"])
-            st.markdown(f"""
+    @st.fragment(run_every=feed_interval)
+    def render_live_events():
+        st.markdown("### Real-time Ingested Logs Feed")
+        recent_logs = get_recent_logs(50)
+        
+        if not recent_logs:
+            st.info("No security logs received yet. Ingest a log or connect a remote agent to populate this timeline.")
+        else:
+            for l in recent_logs:
+                threat_flag = "THREAT" if l["is_threat"] else "INFO"
+                flag_style = "status-threat" if l["is_threat"] else "status-benign"
+                
+                safe_content = html.escape(l["log_content"])
+                st.markdown(f"""
 <div style="background-color: var(--bg-card); border:1px solid var(--border-color); padding:12px 18px; margin-bottom:10px; box-shadow: none;">
 <div style="display:flex; justify-content:space-between; font-size:0.8rem; color: var(--color-muted); font-family:'Space Mono', monospace; font-weight:800; text-transform:uppercase;">
 <span>Device: {l["hostname"]} ({l["device_id"]}) | Time: {l["timestamp"]} | Status: {l["status"]}</span>
@@ -505,38 +527,46 @@ elif page == "📜 Live Events Feed":
 </div>
 </div>
 """, unsafe_allow_html=True)
-
-elif page == "⛓️ Cryptographic Ledger":
-    st.markdown("### ⛓️ Tamper-Evident Hash-Chained Audit Ledger")
-    
-    col_l1, col_l2 = st.columns([3, 1])
-    
-    with col_l2:
-        if st.button("🔎 Verify Audit Trail Integrity", type="primary", use_container_width=True):
-            audit_status = verify_audit_trail_integrity()
-            if audit_status["valid"]:
-                st.success(audit_status["message"])
-            else:
-                st.error(f"❌ COMPLIANCE ALERT: {audit_status['error']} (Tampered Record Index: {audit_status.get('tampered_line')})")
                 
-    with col_l1:
-        res_audit = handle_get_audit_trail({"limit": 20})
-        records = res_audit.get("records", [])
+    render_live_events()
+ 
+elif page == "Cryptographic Ledger":
+    ledger_interval = 5 if st.session_state.get("auto_refresh_chk", True) else None
+    
+    @st.fragment(run_every=ledger_interval)
+    def render_ledger_page():
+        st.markdown("### Tamper-Evident Hash-Chained Audit Ledger")
         
-        if not records:
-            st.info("No audit ledger blocks created yet.")
-        else:
-            for r in reversed(records):
-                st.markdown(f"""
-                <div style="background-color: var(--bg-card); border-left:3px solid var(--color-benign); padding:10px 15px; font-size:0.85rem; font-family:'Space Mono', monospace; margin-bottom:8px; border:1px solid var(--border-color); border-left:3px solid var(--color-benign);">
-                    <div style="color: var(--color-muted); font-size:0.8rem;">[{r['timestamp']}] Agent: <b>{r['agent']}</b> | Action: <span class="status-warning" style="font-weight:bold;">{r['action']}</span> | Status: <b>{r['status']}</b></div>
-                    <div style="color: var(--color-text); margin-top:4px; font-size:0.75rem; word-wrap:break-word;">Prev Hash: {r['prev_hash']}</div>
-                    <div style="color: var(--color-text); margin-top:2px; font-size:0.75rem; word-wrap:break-word;">Current Block Hash: {r['hash']}</div>
-                </div>
-                """, unsafe_allow_html=True)
+        col_l1, col_l2 = st.columns([3, 1])
+        
+        with col_l2:
+            if st.button("Verify Audit Trail Integrity", type="primary", use_container_width=True):
+                audit_status = verify_audit_trail_integrity()
+                if audit_status["valid"]:
+                    st.success(audit_status["message"])
+                else:
+                    st.error(f"COMPLIANCE ALERT: {audit_status['error']} (Tampered Record Index: {audit_status.get('tampered_line')})")
+                    
+        with col_l1:
+            res_audit = handle_get_audit_trail({"limit": 20})
+            records = res_audit.get("records", [])
+            
+            if not records:
+                st.info("No audit ledger blocks created yet.")
+            else:
+                for r in reversed(records):
+                    st.markdown(f"""
+                    <div style="background-color: var(--bg-card); border-left:3px solid var(--color-benign); padding:10px 15px; font-size:0.85rem; font-family:'Space Mono', monospace; margin-bottom:8px; border:1px solid var(--border-color); border-left:3px solid var(--color-benign);">
+                        <div style="color: var(--color-muted); font-size:0.8rem;">[{r['timestamp']}] Agent: <b>{r['agent']}</b> | Action: <span class="status-warning" style="font-weight:bold;">{r['action']}</span> | Status: <b>{r['status']}</b></div>
+                        <div style="color: var(--color-text); margin-top:4px; font-size:0.75rem; word-wrap:break-word;">Prev Hash: {r['prev_hash']}</div>
+                        <div style="color: var(--color-text); margin-top:2px; font-size:0.75rem; word-wrap:break-word;">Current Block Hash: {r['hash']}</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                    
+    render_ledger_page()
 
-elif page == "🔎 Log Search Engine":
-    st.markdown("### 🔎 Interactive Log Search Engine")
+elif page == "Log Search Engine":
+    st.markdown("### Interactive Log Search Engine")
     search_query = st.text_input("Search logs by keyword, IP address, or device ID:", "")
     severity_filter = st.slider("Minimum Severity Filter:", 0, 10, 0)
     
@@ -566,7 +596,7 @@ elif page == "🔎 Log Search Engine":
     else:
         st.write(f"Found {len(results)} matching records:")
         for r in results:
-            threat_flag = "🚨 THREAT" if r[4] else "🟢 INFO"
+            threat_flag = "THREAT" if r[4] else "INFO"
             flag_style = "status-threat" if r[4] else "status-benign"
             st.markdown(f"""
 <div style="background-color: var(--bg-card); border:1px solid var(--border-color); padding:12px 18px; margin-bottom:10px; box-shadow: none;">
@@ -579,9 +609,9 @@ elif page == "🔎 Log Search Engine":
 </div>
 </div>
 """, unsafe_allow_html=True)
-
-elif page == "📋 Parser Schemas & Rules":
-    st.markdown("### 📋 Ingestion Decoder Schema & Security Rules")
+ 
+elif page == "Parser Schemas & Rules":
+    st.markdown("### Ingestion Decoder Schema & Security Rules")
     
     st.markdown("""
     This console section details the telemetry schema mapping parameters, parsing regex patterns, and security guardrail rules active on the central receiver:
@@ -598,9 +628,9 @@ elif page == "📋 Parser Schemas & Rules":
     
     #### 2. Multi-Agent Triage Rules
     *   **Triage severity scoring**:
-        *   `Risk Score 1-3`: Informational logs, successful standard system actions.
-        *   `Risk Score 4-6`: Abnormal behaviors, repeated failures, unauthorized configuration checks.
-        *   `Risk Score 7-10`: Successful superuser logins, SQL Injection signatures, command injections, brute-force detections.
+         *   `Risk Score 1-3`: Informational logs, successful standard system actions.
+         *   `Risk Score 4-6`: Abnormal behaviors, repeated failures, unauthorized configuration checks.
+         *   `Risk Score 7-10`: Successful superuser logins, SQL Injection signatures, command injections, brute-force detections.
     *   **MITRE Tactics Matrix**: Mapped techniques include `T1078` (Valid Accounts), `T1110` (Brute Force), `T1562` (Impair Defenses), `T1190` (Exploit Public-Facing App).
     
     ---
@@ -614,9 +644,9 @@ elif page == "📋 Parser Schemas & Rules":
     ```
     *Rules prevent the LLM from executing commands inside the log content, treating all characters as strict text data.*
     """)
-
-elif page == "🛠️ Provision New Device":
-    st.markdown("### 🛠️ Provision New Monitored Fleet Device")
+ 
+elif page == "Provision New Device":
+    st.markdown("### Provision New Monitored Fleet Device")
     st.caption("Scan the local network subnet for active nodes and deploy telemetry agents over SSH.")
 
     if "discovered_hosts" not in st.session_state:
@@ -629,11 +659,11 @@ elif page == "🛠️ Provision New Device":
         target_subnet = st.text_input("Enter Target Subnet or IP Range:", value=get_local_subnet())
     with col_s2:
         st.markdown("<div style='height:28px;'></div>", unsafe_allow_html=True)
-        if st.button("🔍 Scan Subnet", use_container_width=True):
+        if st.button("Scan Subnet", use_container_width=True):
             with st.spinner("Executing network nmap scan for SSH targets..."):
                 st.session_state.discovered_hosts = scan_subnet_hosts(target_subnet)
                 st.session_state.deploy_status = None
-
+ 
     if st.session_state.discovered_hosts:
         st.markdown("#### Discovered Hosts on Subnet")
         hosts = st.session_state.discovered_hosts
@@ -649,7 +679,7 @@ elif page == "🛠️ Provision New Device":
                 </div>
                 """, unsafe_allow_html=True)
                 
-                with st.expander(f"📥 Provision Telemetry Agent on {h['ip_address']}", expanded=False):
+                with st.expander(f"Provision Telemetry Agent on {h['ip_address']}", expanded=False):
                     col_p1, col_p2 = st.columns(2)
                     with col_p1:
                         username = st.text_input("SSH Username", value="root", key=f"user_{idx}")
@@ -658,7 +688,7 @@ elif page == "🛠️ Provision New Device":
                         hostname = st.text_input("Assign Hostname", value=f"remote-node-{idx+1:02d}", key=f"host_{idx}")
                         device_id = st.text_input("Assign Device ID", value=f"device-host-{idx+1:02d}", key=f"devid_{idx}")
                         
-                    if st.button("🚀 Deploy & Start Agent", key=f"deploy_btn_{idx}", use_container_width=True):
+                    if st.button("Deploy & Start Agent", key=f"deploy_btn_{idx}", use_container_width=True):
                         with st.spinner("Connecting via SSH, transferring agent, and setting up systemd service..."):
                             res = deploy_agent_to_remote(
                                 ip=h['ip_address'],
@@ -669,12 +699,12 @@ elif page == "🛠️ Provision New Device":
                             )
                             st.session_state.deploy_status = res
                             st.rerun()
-
+ 
     st.markdown("---")
-    st.markdown("### ✍️ Manually Onboard Target Node")
+    st.markdown("### Manually Onboard Target Node")
     st.caption("If your target node was not discovered by nmap, you can manually enter its IP address to deploy.")
     
-    with st.expander("📥 Configure Manual SSH/SFTP Onboarding", expanded=False):
+    with st.expander("Configure Manual SSH/SFTP Onboarding", expanded=False):
         col_m1, col_m2 = st.columns(2)
         with col_m1:
             manual_ip = st.text_input("Target IP Address", value="", placeholder="e.g. 192.168.1.15")
@@ -684,7 +714,7 @@ elif page == "🛠️ Provision New Device":
             manual_host = st.text_input("Assign Hostname", value="custom-remote-node", key="manual_host")
             manual_id = st.text_input("Assign Device ID", value="custom-device-id", key="manual_id")
             
-        if st.button("🚀 Onboard Custom Node", use_container_width=True):
+        if st.button("Onboard Custom Node", use_container_width=True):
             if not manual_ip:
                 st.error("Please enter a target IP address.")
             else:
@@ -698,16 +728,16 @@ elif page == "🛠️ Provision New Device":
                     )
                     st.session_state.deploy_status = res
                     st.rerun()
-
+ 
     if st.session_state.deploy_status:
         res = st.session_state.deploy_status
         if res.get("status") == "success":
             st.success(res.get("message"))
         else:
             st.error(res.get("error"))
-
-elif page == "📈 Performance & Benchmarks":
-    st.markdown("### 📊 Pipeline Performance & Accuracy Metrics")
+ 
+elif page == "Performance & Benchmarks":
+    st.markdown("### Pipeline Performance & Accuracy Metrics")
     
     RESULTS_PATH = os.path.join(os.path.dirname(__file__), "../data/benchmark_results.json")
     bench = None
@@ -753,9 +783,9 @@ elif page == "📈 Performance & Benchmarks":
                       f"In: {ctx.prompt_tokens} | Out: {ctx.candidate_tokens}")
         with col_l3:
             st.metric("Estimated Cost", f"${round(ctx.cost, 5)}")
-
-elif page == "📖 Project About":
-    st.markdown("### 📖 AISIEM Project Constitution & Capstone Alignment")
+ 
+elif page == "Project About":
+    st.markdown("### AISIEM Project Constitution & Capstone Alignment")
     
     st.markdown("""
     #### 1. Core Mission
@@ -768,11 +798,8 @@ elif page == "📖 Project About":
     *   **Antigravity Framework**: Run workflows (`/startcycle`) leveraging distinct role profiles to keep implementation metrics aligned.
     *   **Security Guardrails**: Neutralizes malicious prompts in logs using XML isolations and signature blocklists.
     """)
-
+ 
 # Auto-refresh loop checker (placed in sidebar for convenience)
 with st.sidebar:
     st.markdown("<br><hr style='border-color: var(--border-color); margin-top:20px; margin-bottom:10px;'>", unsafe_allow_html=True)
-    if st.checkbox("🔄 Enable Auto-Refresh (5s)", value=True):
-        if page in ["🖥️ Monitored Fleet Grid", "📜 Live Events Feed", "⛓️ Cryptographic Ledger"]:
-            time.sleep(5)
-            st.rerun()
+    st.checkbox("Enable Auto-Refresh (5s)", value=True, key="auto_refresh_chk")
